@@ -47,10 +47,10 @@ Android 使用 com.example.sampleproject.development，端口 56035。先设置�
 
 | 证据 | 对实现的约束 |
 | --- | --- |
-| [Unity 版本](../UnityProject/ProjectSettings/ProjectVersion.txt)、[包锁](../UnityProject/Packages/packages-lock.json)、[HybridCLR 设置](../UnityProject/ProjectSettings/HybridCLRSettings.asset) | 当前基线 Unity 2022.3.62f3，本机 HybridCLR 源码标签 v8.11.0。验证时分别记录 Unity 包锁、原生源码提交和实际构建版本。 |
-| [SampleSettings](../UnityProject/Assets/SampleFramework/Settings/SampleSettings.asset)、[SampleBuildCommand](../UnityProject/Assets/SampleFramework/Editor/HybridCLR/SampleBuildCommand.cs) | 依次加载 SampleProtocol.dll、SampleLogic.dll。现有热更复制逻辑只复制 DLL，尚未证明目标平台最终 DLL 有可用的配套 Portable PDB。 |
-| [SamplePreload](../UnityProject/Assets/Scripts/Procedure/SamplePreload.cs)、[SampleLoadAssembly](../UnityProject/Assets/Scripts/Procedure/SampleLoadAssembly.cs) | 两处均只传 DLL。预加载可能先于资源反序列化，后续直接复用已加载程序集。必须覆盖两条路径，不能重复加载补符号。 |
-| [SampleEntry](../UnityProject/Assets/Scripts/RuntimeModules/SampleLogic/SampleEntry.cs) | `Entrance` 是一次性早期入口。不能等进入游戏后再附加并期望命中已经执行的代码。另选一个可重复触发的同步业务方法验收晚附加。 |
+| Unity 版本（SampleProject：`UnityProject/ProjectSettings/ProjectVersion.txt`）、包锁（SampleProject：`UnityProject/Packages/packages-lock.json`）、HybridCLR 设置（SampleProject：`UnityProject/ProjectSettings/HybridCLRSettings.asset`） | 当前基线 Unity 2022.3.62f3，本机 HybridCLR 源码标签 v8.11.0。验证时分别记录 Unity 包锁、原生源码提交和实际构建版本。 |
+| SampleSettings（SampleProject：`UnityProject/Assets/SampleFramework/Settings/SampleSettings.asset`）、SampleBuildCommand（SampleProject：`UnityProject/Assets/SampleFramework/Editor/HybridCLR/SampleBuildCommand.cs`） | 依次加载 SampleProtocol.dll、SampleLogic.dll。现有热更复制逻辑只复制 DLL，尚未证明目标平台最终 DLL 有可用的配套 Portable PDB。 |
+| SamplePreload（SampleProject：`UnityProject/Assets/Scripts/Procedure/SamplePreload.cs`）、SampleLoadAssembly（SampleProject：`UnityProject/Assets/Scripts/Procedure/SampleLoadAssembly.cs`） | 两处均只传 DLL。预加载可能先于资源反序列化，后续直接复用已加载程序集。必须覆盖两条路径，不能重复加载补符号。 |
+| SampleEntry（SampleProject：`UnityProject/Assets/Scripts/RuntimeModules/SampleLogic/SampleEntry.cs`） | `Entrance` 是一次性早期入口。不能等进入游戏后再附加并期望命中已经执行的代码。另选一个可重复触发的同步业务方法验收晚附加。 |
 | 本机 Rider 2026.3.2，构建号 263.9005.99 | 已有 Unity 附加入口。此前[独立插件探针](../Tools/HybridCLRDebugger/README.md)仅验证隔离加载及独立模拟通信，不作为原生接入证据。 |
 | Windows64 样本首次尝试 | Unity.Collections 报 CS7036、DOTweenPro 报 CS0012；当时仅发现 Windows Mono 变体。需复核 Windows Build Support (IL2CPP) 与编译引用，不能把缺模块认定为唯一根因。 |
 
@@ -68,7 +68,7 @@ HybridCLR 解释器（IL → IR、执行位置、线程栈）
 
 - 优先原样复用。若有缺口，先评估能否仅通过调试版运行时扩展补齐，保留 Rider 客户端和现有连接，不另开端口。不得假定内置调试器提供稳定扩展接口，或仅加载 PDB 就能绑定断点。
 - 原生扩展以固定上游版本和可重放补丁维护在 `Tools/HybridCLRDebugger/`。不把 `UnityProject/HybridCLRData/` 或 `Library/PackageCache/` 当源码。版本不匹配即停止调试构建；原生改动需要重打母包。
-- 业务逻辑留在 RuntimeModules。首次加载前处理符号或等待附加才允许最小启动桥接，说明加载时点与旧包影响。进入跨模块契约、架构边界或协议结构变更前，按 [OpenSpec 流程](./ai-coding/openspec-workflow.md) 单独评审。
+- 业务逻辑留在 RuntimeModules。首次加载前处理符号或等待附加才允许最小启动桥接，说明加载时点与旧包影响。进入跨模块契约、架构边界或协议结构变更前，按 OpenSpec 流程（SampleProject：`docs/workflow.md`） 单独评审。
 - **切换条件**：仅当对照和符号已通过，且实测与源码证明内置链路无法可靠表达必要的绑定、停行、栈帧或恢复，或改造风险不可接受时，提交复现、受限接口、替代成本和回退方案，经确认后才重启独立插件路线。构建失败、发现失败、错过一次性入口、符号不匹配都不是切换依据。若问题在解释器安全暂停，两条路线都必须先解决。
 
 ## 4. 分阶段执行与验收
@@ -150,7 +150,7 @@ Windows P4Win64 的项目与独立样本结果见[增强版记录](../Tools/Hybr
 - **Player 侧**：断开即恢复执行。调试母包、资源和符号使用独立输出与分发位置，不覆盖正常版本索引。要移除原生 Agent，切回未打补丁的母包与匹配资源，不能只替换热更新 DLL。
 - **发布阻断项**：正式产物发现 Agent、端口、调试符号或启动等待，或预加载顺序发生回归，立即停止发布并恢复原构建链。
 
-参考：[HybridCLR 加载程序集与符号](https://www.hybridclr.cn/docs/basic/runhotupdatecodes) · [解释器源码结构](https://www.hybridclr.cn/docs/basic/sourceinspect) · [DAP 规范](https://microsoft.github.io/debug-adapter-protocol/specification) · [仓库验证矩阵](./ai-coding/verification-matrix.md)。外部在线文档可能对应更新版本，版本行为以实际锁定源码和实测为准。
+参考：[HybridCLR 加载程序集与符号](https://www.hybridclr.cn/docs/basic/runhotupdatecodes) · [解释器源码结构](https://www.hybridclr.cn/docs/basic/sourceinspect) · [DAP 规范](https://microsoft.github.io/debug-adapter-protocol/specification) · 仓库验证矩阵（SampleProject：`docs/verification.md`）。外部在线文档可能对应更新版本，版本行为以实际锁定源码和实测为准。
 
 ## P7 独立调试包实施记录
 

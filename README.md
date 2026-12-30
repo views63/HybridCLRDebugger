@@ -1,6 +1,6 @@
 # HybridCLRDebugger
 
-[安装与打包](Tools/HybridCLRDebugger/com.hybridclr.native-debugger/README.md) · [实施记录](docs/HybridCLRDebugger.md) · [验收](openspec/changes/extract-hybridclr-native-debugger/tasks.md)
+[安装与打包](Tools/HybridCLRDebugger/com.hybridclr.native-debugger/README.md) · [SampleProject 使用手册](docs/HybridCLRDebugger-Usage.md) · [实施记录](docs/HybridCLRDebugger.md) · [验收](openspec/changes/extract-hybridclr-native-debugger/tasks.md)
 
 Unity 2022.3.62f3 + HybridCLR。独立维护的开发包是 Tools/HybridCLRDebugger/com.hybridclr.native-debugger。
 使用 Unity Package Manager 从磁盘选择 package.json，或者在消费工程的 Packages 下建立指向包目录的目录联接。二者选一。切勿将整个仓库放入 Unity 的 Packages 目录。

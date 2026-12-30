@@ -1,5 +1,7 @@
 # HybridCLR Debugger — 优先验证 Unity 原生调试器
 
+当前调试入口：[Unity UPM 包](com.hybridclr.native-debugger/README.md)。SampleProject 只保留 UnityProject/Packages 下的目录联接。下方脚本用于历史样本验证，不要与 UPM 补丁叠加。
+
 ## P0–AndroidDemo 验收更新（2026-12-29）
 
 **使用 Rider 自带 Attach to Unity Process，不安装模拟插件。** 通过的是带 NativeBridge 的独立开发包，不是裸 Unity、常规发布包或任意版本的 HybridCLR。以下记录优先于后文早期计划。
@@ -42,16 +44,6 @@ Android 使用 com.example.sampleproject.development，端口 56035。先设置�
 补装 Windows IL2CPP 模块后已通过脚本编译。样本 MVID 为 271f9770-45d3-4e15-92d6-383f7653b66d，入口第 47 行对应 0x06000B60 / IL_0001，设置页第 96 行对应 0x06010C83 / IL_0001。重编后以新报告为准。普通脚本对照候选为 SampleRoot.Update 中的 GameTime.StartFrame()，首次停下后禁用该断点，避免逐帧中断。
 
 本机原生源码中 vm-utils/Debugger.cpp 的 InitializeMethodToSequencePointMap 从 codeGenModule 读取 debuggerMetadata，而 hybridclr/metadata/InterpreterImage.cpp 将解释器 image 的 codeGenModule 初始化为空。需在实际调试包核实初始化时序、动态注册和命中路径，不能由此断定必然崩溃或必须改用插件。此为桥接前的观察，桥接后实测见顶部。
-
-## 备选模拟探针（历史记录，Adapter 源码不在当前目录，以下插件命令不可直接运行）
-
-从本目录用 PowerShell 7 运行 `./Build.ps1`（Windows x64、.NET SDK 11、Rider RD-263.9005.99；其他安装目录传 `-Rider`）。输出路径每次独立，ZIP 包含依赖 .NET 11 runtime 的模拟 Adapter，不包含 Player 或符号。
-
-## Rider 验证
-
-只在隔离实例测试。在新的 PowerShell 进程中将 `$env:RIDER_PROPERTIES` 指向临时 idea.properties（绝对路径），分别设置 idea.config.path、idea.system.path、idea.log.path、idea.plugins.path 为互不重叠的新目录，使用正斜杠。从该进程启动 rider64.exe，确认 idea.log 中四个路径均指向隔离目录，再从 Plugins → Install Plugin from Disk 安装 ZIP，重启沿用同一环境。测试后停止调试、卸载插件并关闭隔离实例。
-
-在可丢弃的 C# 工程设置普通行断点，创建 Attach to HybridCLR (Mock) 配置并选择 Debug。预期仅模拟第一个断点，继续后等待断点变更或分离。模拟不解析 IL、源码根映射或条件；不可作为真实断点绑定证据。
 
 ## Windows64 符号
 

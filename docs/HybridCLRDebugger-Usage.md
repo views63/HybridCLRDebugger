@@ -53,7 +53,7 @@ out 为本机产物，不随 Git 分支分发。目录不存在时先获取对�
 
 ## 1. 在 Rider 上验证断点
 
-1. 用 Rider 打开 UnityProject 对应的解决方案。确认断点未静音，在 [SampleEntry.cs](../UnityProject/Assets/Scripts/RuntimeModules/SampleLogic/SampleEntry.cs) 设置下表中的断点。
+1. 用 Rider 打开 UnityProject 对应的解决方案。确认断点未静音，在 SampleEntry.cs（SampleProject：`UnityProject/Assets/Scripts/RuntimeModules/SampleLogic/SampleEntry.cs`） 设置下表中的断点。
 2. 按第 2 或第 3 节启动 Player。若显示等待调试器，先保持等待。
 3. 在 Rider 搜索并执行 **Attach to Unity Process**，选择目标设备上的 SamplePlayer Player，核对设备和进程，避免选中 Unity Editor 或另一台 Player。连接成功后再放行等待界面。若错过入口，重新启动并提前附加。
 4. 每次停下后查看调用栈和变量，用 Resume 继续。结束时使用 Detach 断开。
