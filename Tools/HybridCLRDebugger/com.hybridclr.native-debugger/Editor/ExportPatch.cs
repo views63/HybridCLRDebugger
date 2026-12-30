@@ -105,8 +105,8 @@ namespace HybridDebug
                 : File.Exists(Safe(root, native + interpreter));
             if (v10)
             {
-                if (platform != "Windows")
-                    throw new InvalidDataException("HybridCLR 10.0.0 debug exports currently require Windows x64");
+                if (platform != "Windows" && platform != "Android")
+                    throw new InvalidDataException("HybridCLR 10.0.0 debug exports require Windows x64 or Android ARM64");
                 bridgeFolder = Path.Combine(payload, "HybridCLR-10.0.0");
                 foreach (var old in edits.Properties().Where(p => p.Name.StartsWith("libil2cpp/hybridclr/", StringComparison.Ordinal)).ToList())
                     old.Remove();
