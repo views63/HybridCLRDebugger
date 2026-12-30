@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using HybridCLR.Editor;
+using HybridCLR;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -14,42 +14,112 @@ namespace HybridDebug
         const string Version = "2022.3.62f3";
         static string Payload => Path.Combine(UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(DebugExport).Assembly).resolvedPath,"Native~",Version);
         static string Key => "HybridDebug." + Application.dataPath;
-        string directory, output;
+        string directory, output, defaultDirectory, defaultOutput;
         bool enable, wait, confirmed;
 
 
-        [MenuItem("Tools/HybridCLR/Native Debugger")]
+        [MenuItem("HybridCLR/Native Debugger")]
         static void ShowWindow() => GetWindow<DebugExport>("Native Debugger");
+
+        static string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
+        static string ResolvePath(string path) => string.IsNullOrWhiteSpace(path)
+            ? path : Path.GetFullPath(Path.Combine(ProjectRoot, path));
+
+        BuildTarget panelTarget;
+        void LoadPaths(BuildTarget target)
+        {
+            panelTarget = target;
+            directory = EditorPrefs.GetString(Key+".dlls","");
+            defaultDirectory = defaultOutput = null;
+            if (string.IsNullOrWhiteSpace(directory))
+            {
+                var dlls = SettingsUtil.GetHotUpdateDllsOutputDirByTarget(target);
+                directory = defaultDirectory = Path.GetRelativePath(ProjectRoot, ResolvePath(dlls)).Replace('\\','/');
+            }
+            output = EditorPrefs.GetString(Key+".export","");
+            if (string.IsNullOrWhiteSpace(output))
+                output = defaultOutput = $"Builds/HybridDebug-{target}-{DateTime.Now:yyyyMMdd-HHmmss}";
+        }
 
         void OnEnable()
         {
-            directory = EditorPrefs.GetString(Key+".dlls","");
-            output = EditorPrefs.GetString(Key+".export","");
+            LoadPaths(EditorUserBuildSettings.activeBuildTarget);
             wait = EditorPrefs.GetBool(Key+".wait",true);
             enable = confirmed = false;
         }
+        Vector2 scroll;
         void OnGUI()
         {
             var target = EditorUserBuildSettings.activeBuildTarget;
-            EditorGUILayout.LabelField("Target",target.ToString());
-            enable = EditorGUILayout.Toggle("Enable (one export)",enable);
-            confirmed = EditorGUILayout.Toggle("Local only, unobfuscated",confirmed);
-            wait = EditorGUILayout.Toggle("Wait for debugger",wait);
-            directory = EditorGUILayout.TextField("DLL/PDB folder",directory);
-            output = EditorGUILayout.TextField("HybridDebug-* export",output);
-            EditorGUILayout.HelpBox("Use a new empty directory. Blank DLL folder uses HybridCLR settings. Compile the exported solution, Gradle project or Xcode project separately.",MessageType.Info);
-            if (GUILayout.Button("Check compatibility")) Execute(target,"check");
-            using (new EditorGUI.DisabledScope(!enable || !confirmed))
+            if (target != panelTarget) LoadPaths(target);
+            using (var view = new EditorGUILayout.ScrollViewScope(scroll))
             {
-                if (GUILayout.Button("Export development project")) Execute(target,"build");
-                if (GUILayout.Button("Apply / upgrade existing debug export")) Execute(target,"apply");
+                scroll = view.scrollPosition;
+                EditorGUILayout.LabelField("Target",target.ToString());
+                EditorGUILayout.HelpBox("首次使用：先编译当前平台的热更新 DLL 和 PDB，再导出开发工程。无需先点 Check compatibility，它只检查已导出的原生工程。", MessageType.Info);
+
+                EditorGUILayout.LabelField("路径设置", EditorStyles.boldLabel);
+                directory = EditorGUILayout.TextField("DLL/PDB folder",directory);
+                output = EditorGUILayout.TextField("HybridDebug-* export",output);
+                EditorGUILayout.HelpBox("相对路径从 Unity 项目根目录计算。DLL 和同次编译的 PDB 放在同一目录，留空使用 HybridCLR 默认目录。导出目录名须以 HybridDebug- 开头。", MessageType.None);
+
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("导出开发工程", EditorStyles.boldLabel);
+                enable = EditorGUILayout.Toggle("Enable (one export)",enable);
+                confirmed = EditorGUILayout.Toggle("Local only, unobfuscated",confirmed);
+                wait = EditorGUILayout.Toggle("Wait for debugger",wait);
+                EditorGUILayout.HelpBox("仅限本地、未混淆的 IL2CPP 开发工程。勾选前两项后可导出或更新。勾选 Wait for debugger 后，程序启动时会等待调试器连接。", MessageType.None);
+                using (new EditorGUI.DisabledScope(!enable || !confirmed))
+                {
+                    if (GUILayout.Button("Export development project")) Execute(target,"build");
+                }
+                EditorGUILayout.HelpBox("请选择新的空目录。导出后还需用 Visual Studio、Gradle 或 Xcode 编译，再运行并附加调试器。", MessageType.None);
+
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("已有原生工程", EditorStyles.boldLabel);
+                EditorGUILayout.HelpBox("将导出路径改为已有工程的根目录。Check 只检查兼容性；Apply 写入或更新调试补丁；Restore 只还原补丁管理的源码，不会还原已编译的程序。修改后需重新编译。", MessageType.None);
+                if (GUILayout.Button("Check compatibility")) Execute(target,"check");
+                using (new EditorGUI.DisabledScope(!enable || !confirmed))
+                {
+                    if (GUILayout.Button("Apply / upgrade existing debug export")) Execute(target,"apply");
+                }
+                if (GUILayout.Button("Restore owned source files")) Execute(target,"restore");
             }
-            if (GUILayout.Button("Restore owned source files")) Execute(target,"restore");
         }
+
         void Execute(BuildTarget target,string action)
         {
-            EditorPrefs.SetString(Key+".dlls",directory);
-            EditorPrefs.SetString(Key+".export",output);
+            string exportPath;
+            try
+            {
+                exportPath = ResolvePath(output)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)
+            {
+                EditorUtility.DisplayDialog("Invalid export path", ex.Message, "OK");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(exportPath) ||
+                !Path.GetFileName(exportPath).StartsWith("HybridDebug-", StringComparison.Ordinal))
+            {
+                EditorUtility.DisplayDialog("Invalid export folder",
+                    "Choose a project folder named HybridDebug-*.", "OK");
+                return;
+            }
+            if (action != "build")
+            {
+                var native = target == BuildTarget.Android
+                    ? "unityLibrary/src/main/Il2CppOutputProject/IL2CPP" : "Il2CppOutputProject/IL2CPP";
+                if (!Directory.Exists(Path.Combine(exportPath, native)))
+                {
+                    EditorUtility.DisplayDialog("Existing source export required",
+                        $"No {target} IL2CPP source export found at:\n{exportPath}\n\nSelect an existing HybridDebug-* project or use Export development project first.", "OK");
+                    return;
+                }
+            }
+
+            EditorPrefs.SetString(Key+".dlls",directory == defaultDirectory ? "" : directory);
+            EditorPrefs.SetString(Key+".export",output == defaultOutput ? "" : output);
             EditorPrefs.SetBool(Key+".wait",wait);
             try
             {
@@ -59,13 +129,13 @@ namespace HybridDebug
                         target=target, targetGroup=BuildPipeline.GetBuildTargetGroup(target),
                         options=BuildOptions.Development,
                         scenes=EditorBuildSettings.scenes.Where(x=>x.enabled).Select(x=>x.path).ToArray(),
-                        locationPathName=output
+                        locationPathName=exportPath
                     };
-                    Build(opts,directory,wait,true,false);
+                    Build(opts,ResolvePath(directory),wait,true,false);
                 }
                 else
                 {
-                    int count = ProcessExport(output,target,directory,action=="check",action=="restore");
+                    int count = ProcessExport(exportPath,target,ResolvePath(directory),action=="check",action=="restore");
                     ShowNotification(new GUIContent("Files: "+count));
                 }
             }
@@ -155,6 +225,7 @@ namespace HybridDebug
 #else
             if(target==BuildTarget.StandaloneWindows64) throw new BuildFailedException("Windows host required");
 #endif
+            bool oldWait = EditorUserBuildSettings.waitForManagedDebugger;
             bool gradle=EditorUserBuildSettings.exportAsGoogleAndroidProject;
             try
             {
@@ -162,6 +233,7 @@ namespace HybridDebug
                 if(target==BuildTarget.StandaloneWindows64) UnityEditor.WindowsStandalone.UserBuildSettings.createSolution=true;
 #endif
                 if(target==BuildTarget.Android) EditorUserBuildSettings.exportAsGoogleAndroidProject=true;
+                EditorUserBuildSettings.waitForManagedDebugger = wait;
                 var report=BuildPipeline.BuildPlayer(options);
                 if(report.summary.result!=BuildResult.Succeeded) throw new BuildFailedException("Unity export failed");
                 ProcessExport(path,target,dllDirectory,false,false,wait);
@@ -174,7 +246,8 @@ namespace HybridDebug
 #if UNITY_EDITOR_WIN
                 if(target==BuildTarget.StandaloneWindows64) UnityEditor.WindowsStandalone.UserBuildSettings.createSolution=old;
 #endif
-                if(target==BuildTarget.Android) EditorUserBuildSettings.exportAsGoogleAndroidProject=gradle;
+                if(target==BuildTarget.Android) EditorUserBuildSettings.waitForManagedDebugger = oldWait;
+                EditorUserBuildSettings.exportAsGoogleAndroidProject=gradle;
             }
         }
     }

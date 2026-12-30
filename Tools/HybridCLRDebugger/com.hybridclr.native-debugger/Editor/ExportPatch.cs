@@ -65,6 +65,7 @@ namespace HybridDebug
     {
         readonly string root, payload, platform, state, native, symbolDir;
         readonly JObject edits;
+        readonly string bridgeFolder;
         const string Java = "unityLibrary/src/main/java/dev/hybriddebug/PdbReader.java";
         const string Reader = "libil2cpp/icalls/mscorlib/System/PortableSymbols.inl";
         const string Bridge = "libil2cpp/vm-utils/HybridSymbols.inl";
@@ -97,6 +98,21 @@ namespace HybridDebug
             edits = JObject.Parse(File.ReadAllText(Path.Combine(payload,"edits.json")));
             if (platform == "Android")
                 edits.Merge(JObject.Parse(File.ReadAllText(Path.Combine(payload,"android.json"))));
+            bridgeFolder = payload;
+            // Keep the original rule set on restore, even when the file on disk was edited.
+            const string interpreter = "libil2cpp/hybridclr/interp/Interpreter.cpp";
+            bool v10 = installed.Count != 0 ? installed.ContainsKey(native + interpreter)
+                : File.Exists(Safe(root, native + interpreter));
+            if (v10)
+            {
+                if (platform != "Windows")
+                    throw new InvalidDataException("HybridCLR 10.0.0 debug exports currently require Windows x64");
+                bridgeFolder = Path.Combine(payload, "HybridCLR-10.0.0");
+                foreach (var old in edits.Properties().Where(p => p.Name.StartsWith("libil2cpp/hybridclr/", StringComparison.Ordinal)).ToList())
+                    old.Remove();
+                foreach (var rule in JObject.Parse(File.ReadAllText(Path.Combine(bridgeFolder,"edits.json"))).Properties())
+                    edits[rule.Name] = rule.Value;
+            }
             var folder = Safe(root,symbolDir.TrimEnd('/'));
             if (Directory.Exists(folder))
                 foreach (var file in Directory.EnumerateFileSystemEntries(folder))
@@ -191,6 +207,9 @@ namespace HybridDebug
                     {
                         string reader = platform == "iOS" ? "IosSymbols.inl" : platform+".inl";
                         Stage(native+Reader,File.ReadAllBytes(Path.Combine(payload,reader)));
+                    }
+                    if (key.EndsWith("/AppDomain.cpp",StringComparison.Ordinal) && bridgeFolder == payload)
+                    {
                         ops[0][2] = (string)ops[0][2] + "#include \"PortableSymbols.inl\"\n";
                         string fn = platform == "iOS" ? "hybridIosSymbols" : "hybridReadSymbols";
                         ops.Insert(1,new JArray(188,188,@"        std::vector<char> portableSymbols;
@@ -212,7 +231,7 @@ namespace HybridDebug
                     var output = string.Concat(lines);
                     Stage(key,Utf8.GetBytes(text.Contains("\r\n") ? output.Replace("\n","\r\n") : output),true);
                 }
-                Stage(native+Bridge,File.ReadAllBytes(Path.Combine(payload,"HybridSymbols.inl")));
+                Stage(native+Bridge,File.ReadAllBytes(Path.Combine(bridgeFolder,"HybridSymbols.inl")));
                 if (symbols == null || symbols.Count == 0) throw new InvalidDataException("Missing symbols");
                 foreach (var file in symbols) Stage(symbolDir+file.Key,file.Value);
             }

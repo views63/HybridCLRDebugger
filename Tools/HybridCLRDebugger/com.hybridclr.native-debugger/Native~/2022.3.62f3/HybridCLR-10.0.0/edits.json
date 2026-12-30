@@ -1,0 +1,77 @@
+{
+  "libil2cpp/hybridclr/interp/Interpreter.cpp": [
+    "ee6784695de9a3786037c16a0539153d6857d7cf65fe16f0276ecb7c669200bd",
+    [
+      [
+        66,
+        66,
+        "#if IL2CPP_MONO_DEBUGGER\n#include \"vm-utils/Debugger.h\"\nstruct HybridFrame;\nextern \"C\" void hybrid_visit(HybridFrame*&, const void*, const MethodInfo*, unsigned, void*, const void*);\nextern \"C\" void hybrid_leave(HybridFrame*&, const void*);\nstruct HybridFrameGroup {\n    HybridFrame* top = nullptr;\n    ~HybridFrameGroup() { while (top) hybrid_leave(top, nullptr); }\n};\n#define HYBRID_LEAVE() hybrid_leave(debugFrames.top, frame)\n#else\n#define HYBRID_LEAVE() ((void)0)\n#endif\n"
+      ],
+      [
+        144,
+        144,
+        "        HYBRID_LEAVE(); \\\n"
+      ],
+      [
+        157,
+        157,
+        "        HYBRID_LEAVE(); \\\n"
+      ],
+      [
+        288,
+        288,
+        "        HYBRID_LEAVE(); \\\n"
+      ],
+      [
+        441,
+        441,
+        "#if IL2CPP_MONO_DEBUGGER\n    HybridFrameGroup debugFrames;\n#endif\n"
+      ],
+      [
+        448,
+        448,
+        "#if IL2CPP_MONO_DEBUGGER\n            if (il2cpp::utils::Debugger::GetIsDebuggerAttached())\n                hybrid_visit(debugFrames.top, frame, frame->method,\n                    (unsigned)((const char*)ip - (const char*)ipBase), localVarBase, imi);\n#endif\n"
+      ]
+    ]
+  ],
+  "libil2cpp/hybridclr/interp/transform/MethodIR.cpp": [
+    "94da7f66504757d757b10241e61456a070349281f5fed1298fadf503d6024322",
+    [
+      [
+        66,
+        66,
+        "#if IL2CPP_MONO_DEBUGGER\nextern \"C\" void hybrid_bind_ir(const void*, const void*, const void*, unsigned);\nextern \"C\" void hybrid_locals(const MethodInfo*, const void*, unsigned, unsigned, unsigned);\n#endif\n"
+      ],
+      [
+        4567,
+        4567,
+        "#if IL2CPP_MONO_DEBUGGER\n    hybrid_locals(_methodInfo, _locals.empty() ? nullptr : &_locals[0], (unsigned)_locals.size(),\n                  _body.codeSize, _totalArgAndLocalStackObjectSize);\n    hybrid_bind_ir(_methodInfo, imi, ilMappers.empty() ? nullptr : &ilMappers[0], (unsigned)ilMappers.size());\n#endif\n"
+      ]
+    ]
+  ],
+  "libil2cpp/hybridclr/metadata/PdbSymbolStore.h": [
+    "ddcba0e721d1c4ffde53438a74efbc53cada8357754ceb9ef3c4dd8513af0ba2",
+    [
+      [
+        61,
+        61,
+        "    friend struct DebugSymbols;\n"
+      ]
+    ]
+  ],
+  "libil2cpp/icalls/mscorlib/System/AppDomain.cpp": [
+    "1eaaf94d8d36c9d13452e4cfc86381dca8e3202e20067667aa4b2964d97228df",
+    [
+      [
+        1,
+        1,
+        "#if IL2CPP_MONO_DEBUGGER\n#ifndef NOMINMAX\n#define NOMINMAX\n#endif\n#include \"PortableSymbols.inl\"\nextern \"C\" void hybrid_publish(const void*);\n#endif\n"
+      ],
+      [
+        170,
+        171,
+        "#if IL2CPP_MONO_DEBUGGER\n        std::vector<char> portableSymbols;\n        const Il2CppAssembly* assembly;\n        if (rawAssembly && !rawSymbolStore && hybridReadSymbols(\n                il2cpp::vm::Array::GetFirstElementAddress(rawAssembly),\n                il2cpp::vm::Array::GetByteLength(rawAssembly), portableSymbols))\n        {\n            assembly = hybridclr::interop::HybridClrApi::LoadAssemblyFromBytes(\n                il2cpp::vm::Array::GetFirstElementAddress(rawAssembly),\n                il2cpp::vm::Array::GetByteLength(rawAssembly), portableSymbols.data(), portableSymbols.size());\n        }\n        else\n            assembly = hybridclr::interop::HybridClrApi::LoadAssemblyFromBytes(rawAssembly, rawSymbolStore);\n        if (assembly) hybrid_publish(assembly);\n#else\n        const Il2CppAssembly* assembly = hybridclr::interop::HybridClrApi::LoadAssemblyFromBytes(rawAssembly, rawSymbolStore);\n#endif\n"
+      ]
+    ]
+  ]
+}
