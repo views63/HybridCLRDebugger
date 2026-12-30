@@ -1,0 +1,6 @@
+{
+ "name":"HybridCLR.NativeDebugger.Editor",
+ "references":["HybridCLR.Editor"],
+ "includePlatforms":["Editor"],
+ "autoReferenced":true
+}

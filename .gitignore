@@ -1,0 +1,12 @@
+/out/
+**/bin/
+**/obj/
+**/__pycache__/
+*.keystore
+*.p12
+*.mobileprovision
+*.apk
+*.ipa
+*.tgz
+.vs/
+.idea/

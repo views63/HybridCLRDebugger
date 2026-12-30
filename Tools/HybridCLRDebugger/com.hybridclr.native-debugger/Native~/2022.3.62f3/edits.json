@@ -1,0 +1,232 @@
+{
+  "libil2cpp/debugger/il2cpp-api-debugger.cpp": [
+    "0c69fada7fc1898a83bf998a4077c69838997d066148d601fe799788bc86314c",
+    [
+      [
+        309,
+        309,
+        "        extern Il2CppSequencePointSourceFile* hybrid_source(const void*, int);\n        if (!((Il2CppImage*)image)->codeGenModule) return hybrid_source(image,index);\n"
+      ]
+    ]
+  ],
+  "libil2cpp/hybridclr/interpreter/Interpreter_Execute.cpp": [
+    "c50bf035bdb0e4d3d941d47a1fb9adf0e82203f99c12a4feec0d5f00bcce9968",
+    [
+      [
+        25,
+        25,
+        "#if IL2CPP_MONO_DEBUGGER\n#include \"vm-utils/Debugger.h\"\nstruct HybridFrame;\nextern \"C\" void hybrid_visit(HybridFrame*&, const void*, const MethodInfo*, unsigned, void*, const void*);\nextern \"C\" void hybrid_leave(HybridFrame*&, const void*);\nstruct HybridFrameGroup {\n    HybridFrame* top = nullptr;\n    ~HybridFrameGroup() { while (top) hybrid_leave(top, nullptr); }\n};\n#define HYBRID_LEAVE() hybrid_leave(debugFrames.top, frame)\n#else\n#define HYBRID_LEAVE() ((void)0)\n#endif\n"
+      ],
+      [
+        1294,
+        1294,
+        "\tHYBRID_LEAVE(); \\\n"
+      ],
+      [
+        1307,
+        1307,
+        "\tHYBRID_LEAVE(); \\\n"
+      ],
+      [
+        1534,
+        1534,
+        "\tHYBRID_LEAVE(); \\\n"
+      ],
+      [
+        1681,
+        1682,
+        "\t\t#if IL2CPP_MONO_DEBUGGER\n        HybridFrameGroup debugFrames;\n#endif\n        PREPARE_NEW_FRAME_FROM_NATIVE(methodInfo, args, ret);\n"
+      ],
+      [
+        1688,
+        1689,
+        "\t\t\t\t#if IL2CPP_MONO_DEBUGGER\n                if (il2cpp::utils::Debugger::GetIsDebuggerAttached())\n                    hybrid_visit(debugFrames.top, frame, frame->method, (unsigned)(ip-ipBase), localVarBase, imi);\n#endif\n                switch (*(HiOpcodeEnum*)ip)\n"
+      ]
+    ]
+  ],
+  "libil2cpp/hybridclr/metadata/PDBImage.h": [
+    "0283928a94347842668d7c3da8285cf96154a48a65a55c17b3b68c00e0d36546",
+    [
+      [
+        32,
+        32,
+        "        friend struct DebugSymbols;\n"
+      ]
+    ]
+  ],
+  "libil2cpp/hybridclr/transform/TransformContext.cpp": [
+    "2a904aaca158b02c711c8776bd0fefc23c716416c726a1d0af426567e634a13a",
+    [
+      [
+        1,
+        1,
+        "#if IL2CPP_MONO_DEBUGGER\nextern \"C\" void hybrid_locals(const MethodInfo*, const void*, unsigned, unsigned, unsigned);\nextern \"C\" void hybrid_bind_ir(const void*, const void*, unsigned, unsigned);\n#endif\n"
+      ],
+      [
+        3277,
+        3278,
+        "\t\t\t\t\telse if (\n#if IL2CPP_MONO_DEBUGGER\n                    !ir2offsetMap &&\n#endif\n                    ShouldBeInlined(shareMethod, depth) && TransformSubMethodBody(*this, shareMethod, depth + 1, argBaseOffset))\n"
+      ],
+      [
+        6262,
+        6262,
+        "#if IL2CPP_MONO_DEBUGGER\n            hybrid_locals(methodInfo, locals, (unsigned)body.localVars.size(), body.codeSize, result.evalStackBaseOffset);\n            hybrid_bind_ir(methodInfo, ilMappers->data(), (unsigned)ilMappers->size(), result.codeLength);\n#endif\n"
+      ]
+    ]
+  ],
+  "libil2cpp/icalls/mscorlib/System/AppDomain.cpp": [
+    "496eb1abf718177b87e0811f37a5e3d7ca5da391c54dbc1f822032d158bc5f96",
+    [
+      [
+        1,
+        1,
+        "#if IL2CPP_MONO_DEBUGGER\nextern \"C\" void hybrid_publish(const void*);\n#endif\n"
+      ],
+      [
+        193,
+        193,
+        "#if IL2CPP_MONO_DEBUGGER\n        if (assembly && rawSymbolStoreLength) hybrid_publish(assembly);\n#endif\n"
+      ]
+    ]
+  ],
+  "libil2cpp/il2cpp-mono-api.cpp": [
+    "1785e44bbad3007d4b73f505191d32e1da56747c125374106fd3a8e02073397a",
+    [
+      [
+        920,
+        920,
+        "        // Portable PDB scopes are half-open; Soft compares the local end inclusively.\n        // Leave the separate lexical block lengths and AOT local ranges unchanged.\n        extern int hybrid_has_symbols(const void*);\n        if (hybrid_has_symbols(((const MethodInfo*)method)->klass->image) && scope->endOffset > scope->startOffset)\n            --locals->locals[i].block->end_offset;\n"
+      ],
+      [
+        1003,
+        1004,
+        "    {\n        extern const Il2CppType* hybrid_local_type(const MethodInfo*, unsigned);\n        if (executionContextInfo[i].typeIndex == -1 && !((const MethodInfo*)method)->klass->image->codeGenModule)\n            header->locals[i] = (Il2CppType*)hybrid_local_type((const MethodInfo*)method, i);\n        else\n            header->locals[i] = (Il2CppType*)il2cpp::metadata::GenericMetadata::InflateIfNeeded(il2cpp::vm::MetadataCache::GetIl2CppTypeFromIndex(NULL, executionContextInfo[i].typeIndex), (const Il2CppGenericContext *)context, true);\n    }\n"
+      ],
+      [
+        1739,
+        1740,
+        "    #if IL2CPP_MONO_DEBUGGER\n    extern int hybrid_has_symbols(const void*);\n    if (hybrid_has_symbols(image)) return 1;\n#endif\n"
+      ]
+    ]
+  ],
+  "external/mono/mono/mini/debugger-agent.c": [
+    "7ee6a7918cd42be75d40325bd44fdc00fd9062c0db4299bcf6ba61e58fd1ed7b",
+    [
+      [
+        1099,
+        1101,
+        "\t\t\t\t/* Interpreted callers retain a normal PDB point at the call site.\n                   Arm all possible return paths; the engine checks thread and depth. */\n                extern int hybrid_is_interpreted_point(const void*);\n                if (sequencePointForStepOut->kind == kSequencePointKind_Normal &&\n                    hybrid_is_interpreted_point(sequencePointForStepOut))\n                {\n                    MonoMethod *caller = il2cpp_get_seq_point_method(sequencePointForStepOut);\n                    void *iter = NULL;\n                    Il2CppSequencePoint *point;\n                    while ((point = il2cpp_get_method_sequence_points(caller, &iter)) != NULL)\n                        if (point->kind == kSequencePointKind_Normal)\n                            ss_bp_add_one_il2cpp(ss_req, &ss_req_bp_count, &ss_req_bp_cache, point);\n                }\n                else\n                {\n                    g_assert(sequencePointForStepOut->kind == kSequencePointKind_StepOut);\n                    ss_bp_add_one_il2cpp(ss_req, &ss_req_bp_count, &ss_req_bp_cache, sequencePointForStepOut);\n                }\n"
+      ],
+      [
+        2446,
+        2446,
+        "\n// Value IDs are private to the current debugger stop. Do not expire the\n// agent's long-lived thread, domain and event references on resume.\nstatic int hybrid_values[4096];\nstatic int hybrid_depth[4096];\nstatic int hybrid_first = 0x70000000, hybrid_count, hybrid_parent_depth;\nstatic gboolean hybrid_reading, hybrid_overflow;\nstatic void hybrid_expire_values (void)\n{\n    hybrid_first -= hybrid_count;\n    hybrid_count = 0;\n    hybrid_reading = FALSE;\n}\nstatic int hybrid_value_id (MonoObject *obj)\n{\n    int id = get_objid (obj);\n    if (!hybrid_reading || !id) return id;\n    for (int i = 0; i < hybrid_count; ++i)\n        if (hybrid_values[i] == id) return hybrid_first - i;\n    if (hybrid_count >= 4096 || hybrid_parent_depth >= 8) {\n        hybrid_overflow = TRUE;\n        return 0;\n    }\n    hybrid_values[hybrid_count] = id;\n    hybrid_depth[hybrid_count] = hybrid_parent_depth + 1;\n    return hybrid_first - hybrid_count++;\n}\n\n"
+      ],
+      [
+        2462,
+        2462,
+        "    if (objid >= 0x40000000) {\n        int index = hybrid_first - objid;\n        if (!suspend_count || index < 0 || index >= hybrid_count) return ERR_INVALID_OBJECT;\n        hybrid_parent_depth = hybrid_depth[index];\n        objid = hybrid_values[index];\n    }\n"
+      ],
+      [
+        4926,
+        4926,
+        "#ifdef RUNTIME_IL2CPP\nvoid hybrid_emit_symbols (MonoAssembly *assembly, MonoClass *klass)\n{\n    if (klass) send_type_load (klass);\n    else emit_assembly_load (assembly, NULL);\n}\n#endif\n"
+      ],
+      [
+        6314,
+        6315,
+        "            buffer_add_id (buf, hybrid_value_id (obj));\n"
+      ],
+      [
+        7122,
+        7122,
+        "    hybrid_expire_values ();\n"
+      ],
+      [
+        7971,
+        7971,
+        "        hybrid_expire_values ();\n"
+      ],
+      [
+        10410,
+        10410,
+        "        if (len < 0 || len > 256) {\n            mono_metadata_free_mh (header);\n            return ERR_INVALID_ARGUMENT;\n        }\n"
+      ],
+      [
+        10413,
+        10413,
+        "#ifdef RUNTIME_IL2CPP\n            extern int hybrid_visible (const void*, unsigned, int);\n            if ((pos < 0 && pos < -(int)sig->param_count) ||\n                (pos >= 0 && (pos >= header->num_locals ||\n                 !hybrid_visible (frame->actual_method, pos, frame->il_offset)))) {\n                mono_metadata_free_mh (header);\n                return ERR_ABSENT_INFORMATION;\n            }\n#endif\n"
+      ],
+      [
+        10446,
+        10446,
+        "                    if (!addr) {\n                        mono_metadata_free_mh (header);\n                        return ERR_ABSENT_INFORMATION;\n                    }\n"
+      ],
+      [
+        10625,
+        10625,
+        "        if (len > 256 || (gsize)len > arr->max_length) return ERR_INVALID_ARGUMENT;\n"
+      ],
+      [
+        10852,
+        10852,
+        "        if (len < 0 || len > 256) return ERR_INVALID_ARGUMENT;\n"
+      ],
+      [
+        11375,
+        11375,
+        "        // This isolated debugging player is read-only, including AOT callers.\n        hybrid_overflow = FALSE;\n        hybrid_parent_depth = 0;\n        hybrid_reading = (command_set == CMD_SET_STACK_FRAME || command_set == CMD_SET_ARRAY_REF ||\n                          command_set == CMD_SET_OBJECT_REF) && suspend_count;\n        if ((command_set == CMD_SET_VM && (command == CMD_VM_INVOKE_METHOD || command == CMD_VM_INVOKE_METHODS)) ||\n            (command_set == CMD_SET_STACK_FRAME && (command == CMD_STACK_FRAME_SET_VALUES || command == CMD_STACK_FRAME_SET_THIS)) ||\n            (command_set == CMD_SET_TYPE && (command == CMD_TYPE_SET_VALUES || command == CMD_TYPE_CREATE_INSTANCE)) ||\n            (command_set == CMD_SET_ARRAY_REF && command == CMD_ARRAY_REF_SET_VALUES) ||\n            (command_set == CMD_SET_OBJECT_REF && command == CMD_OBJECT_REF_SET_VALUES) ||\n            command_set == CMD_SET_POINTER)\n            err = ERR_NOT_IMPLEMENTED;\n        else\n"
+      ],
+      [
+        11425,
+        11425,
+        "        hybrid_reading = FALSE;\n        if (hybrid_overflow) err = ERR_ABSENT_INFORMATION;\n"
+      ]
+    ]
+  ],
+  "libil2cpp/vm-utils/Debugger.cpp": [
+    "cfb4ac547a263a6e3e579cc8bde5399e240c011f1076741c3ccaf5b4ade888cf",
+    [
+      [
+        8,
+        8,
+        "#include \"HybridSymbols.inl\"\n"
+      ],
+      [
+        441,
+        441,
+        "        if (!image->codeGenModule) return hybrid_by_id(image,id);\n"
+      ],
+      [
+        457,
+        457,
+        "        if (method && hybrid_has_symbols(method->klass->image))\n            return hybrid_next(method,iter);\n"
+      ],
+      [
+        696,
+        696,
+        "        if (klass && hybrid_has_symbols(klass->image))\n            return hybrid_files(klass,count);\n"
+      ],
+      [
+        753,
+        753,
+        "        if (!method->klass->image->codeGenModule) {\n            auto layout = hybrid_layout(method);\n            return layout && (size_t)index < layout->names.size() ? layout->names[index] : nullptr;\n        }\n"
+      ],
+      [
+        759,
+        759,
+        "        if (!method->klass->image->codeGenModule) {\n            auto layout = hybrid_layout(method);\n            return layout && (size_t)index < layout->scopes.size() ? &layout->scopes[index] : nullptr;\n        }\n"
+      ],
+      [
+        765,
+        765,
+        "        if (!method->klass->image->codeGenModule)\n        {\n            if (auto layout = hybrid_layout(method)) {\n                *executionContextInfoCount = (uint32_t)layout->entries.size();\n                *executionContextInfo = layout->entries.data();\n                *headerInfo = &layout->header;\n                *scopes = layout->scopes.data();\n                return;\n            }\n            static const Il2CppMethodHeaderInfo header = {0,0,0};\n            *executionContextInfoCount=0; *executionContextInfo=nullptr;\n            *headerInfo=&header; *scopes=nullptr; return;\n        }\n"
+      ],
+      [
+        801,
+        801,
+        "                    if (!method->klass->image->codeGenModule) {\n                        auto sp=unwindState->executionContexts[i]->currentSequencePoint;\n                        auto doc=hybrid_source(method->klass->image,sp->sourceFileIndex);\n                        if(doc) frameInfo.filePath=doc->file;\n                        frameInfo.sourceCodeLineNumber=sp->lineStart;\n                        frameInfo.ilOffset=sp->ilOffset;\n                        stackFrames->push_back(frameInfo);\n                        continue;\n                    }\n"
+      ]
+    ]
+  ]
+}

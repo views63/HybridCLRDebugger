@@ -1,0 +1,22 @@
+{
+  "libil2cpp/os/Android/Initialize.cpp": [
+    "d5ce9906e4b7d8cd1d32d23e98d53c2b5e59bfd5a1ecf79deb458e761edb092c",
+    [
+      [
+        18,
+        18,
+        "jclass hybridPdbReader = nullptr;\n"
+      ],
+      [
+        77,
+        77,
+        "    JNIEnv* env = nullptr;\n    if (jvm->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_OK) {\n        auto reader = env->FindClass(\"dev/hybriddebug/PdbReader\");\n        if (reader) {\n            hybridPdbReader = (jclass)env->NewGlobalRef(reader);\n            env->DeleteLocalRef(reader);\n        }\n        if (env->ExceptionCheck()) env->ExceptionClear();\n    }\n"
+      ],
+      [
+        85,
+        85,
+        "    JNIEnv* env = nullptr;\n    if (hybridPdbReader && jvm->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_OK)\n        env->DeleteGlobalRef(hybridPdbReader);\n    hybridPdbReader = nullptr;\n"
+      ]
+    ]
+  ]
+}

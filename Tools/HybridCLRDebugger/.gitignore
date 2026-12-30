@@ -1,0 +1,4 @@
+/out/
+!Adapter/Adapter.csproj
+**/bin/
+**/obj/

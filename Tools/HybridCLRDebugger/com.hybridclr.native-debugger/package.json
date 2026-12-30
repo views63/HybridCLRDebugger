@@ -1,0 +1,9 @@
+{
+  "name":"com.hybridclr.native-debugger",
+  "displayName":"HybridCLR Native Debugger",
+  "version":"0.1.0",
+  "unity":"2022.3",
+  "description":"Developer-only IL2CPP source export bridge for HybridCLR and Unity managed debugging.",
+  "dependencies":{"com.unity.nuget.mono-cecil":"1.11.6","com.unity.nuget.newtonsoft-json":"3.2.2"}
+}
+
